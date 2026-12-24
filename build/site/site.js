@@ -503,3 +503,56 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawDisc(); drawAll(); });
   var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(drawAll, 150); });
 })();
+
+
+/* Primary section navigation: real tabs, with no page scrolling. */
+(function () {
+  "use strict";
+  var nav = document.querySelector(".section-tabs");
+  var main = document.getElementById("main");
+  if (!nav || !main) return;
+  var tabs = Array.prototype.slice.call(nav.querySelectorAll('[role="tab"][data-tab]'));
+  var panels = Array.prototype.slice.call(main.querySelectorAll(":scope > section[id]"));
+  function activate(id, updateHash, moveFocus) {
+    if (!panels.some(function (panel) { return panel.id === id; })) id = "findings";
+    panels.forEach(function (panel) {
+      var active = panel.id === id;
+      panel.hidden = !active;
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", "tab-" + panel.id);
+      panel.setAttribute("tabindex", "0");
+    });
+    tabs.forEach(function (tab) {
+      var active = tab.dataset.tab === id;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.tabIndex = active ? 0 : -1;
+      tab.classList.toggle("is-active", active);
+    });
+    if (updateHash && window.location.hash !== "#" + id) window.history.replaceState(null, "", "#" + id);
+    if (moveFocus) {
+      var activeTab = tabs.filter(function (tab) { return tab.dataset.tab === id; })[0];
+      if (activeTab) activeTab.focus();
+    }
+  }
+  nav.addEventListener("click", function (event) {
+    var tab = event.target.closest('[role="tab"][data-tab]');
+    if (!tab || !nav.contains(tab)) return;
+    activate(tab.dataset.tab, true, false);
+  });
+  nav.addEventListener("keydown", function (event) {
+    var tab = event.target.closest('[role="tab"][data-tab]');
+    if (!tab) return;
+    var index = tabs.indexOf(tab);
+    var next = null;
+    if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    if (next !== null) {
+      event.preventDefault();
+      activate(tabs[next].dataset.tab, true, true);
+    }
+  });
+  activate(window.location.hash.slice(1) || "findings", false, false);
+  window.addEventListener("hashchange", function () { activate(window.location.hash.slice(1), false, false); });
+})();
